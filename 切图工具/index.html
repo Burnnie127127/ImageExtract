@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UI Icon 智能切图工具</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 4H10V10H4V4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M14 4H20V10H14V4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M4 14H10V20H4V14Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M14 14H20V20H14V14Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+                <h2>Icon Slicer</h2>
+            </div>
+
+            <!-- STEP 1: Upload -->
+            <div class="panel">
+                <div class="step-badge">Step 1</div>
+                <h3>上传整页截图</h3>
+                <label class="btn btn-primary file-btn" style="cursor: pointer; display: flex; align-items: center; justify-content: center; position: relative">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    &nbsp;上传图片
+                    <input type="file" id="uploadInput" accept="image/png, image/jpeg, image/webp" hidden>
+                </label>
+                <div class="file-info" id="fileInfo" style="margin-bottom: 8px;">目前未上传任何文件</div>
+                
+                <button class="btn btn-secondary action-btn" id="btnLocalRemBg" style="width:100%; font-size: 0.85rem;" disabled>
+                    🪄 本地 AI 去背景 (不消耗Key)
+                </button>
+            </div>
+
+            <!-- STEP 2: Detect -->
+            <div class="panel" id="step3Panel">
+                <div class="step-badge">Step 2</div>
+                <h3>识别与切图</h3>
+                <div class="form-group">
+                    <label>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><rect x="8" y="8" width="8" height="8" rx="1" ry="1"/></svg>
+                        Padding 安全边距 (px)
+                    </label>
+                    <input type="number" id="paddingInput" value="2" min="0">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3z"/><path d="M8 8h8v8H8z"/></svg>
+                        最小面积过滤 (px²)
+                    </label>
+                    <input type="number" id="minAreaInput" value="200" min="1">
+                    <div class="tip">过滤掉比该面积小的噪点碎块</div>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V4M5 11l7-7 7 7"/></svg>
+                        聚类距离 (px)
+                    </label>
+                    <input type="number" id="mergeThresholdInput" value="20" min="0">
+                    <div class="tip">将近距离的碎部件合并为一个Icon</div>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v4"/><polyline points="14 2 14 8 20 8"/><path d="M3 15h6"/><path d="M3 18h6"/></svg>
+                        命名模式
+                    </label>
+                    <select id="namingModeInput">
+                        <option value="auto-index">自动编号 (icon-001)</option>
+                        <option value="manual">手动重命名</option>
+                    </select>
+                </div>
+                <button class="btn btn-secondary action-btn" id="btnAutoDetect">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    自动识别图标
+                </button>
+            </div>
+
+            <!-- STEP 3: Export -->
+            <div class="panel">
+                <div class="step-badge">Step 3</div>
+                <h3>规范化尺寸</h3>
+                <div class="form-group">
+                    <label class="toggle-label">
+                        <input type="checkbox" id="normalizeEnabled" checked>
+                        <span>启用规范化</span>
+                    </label>
+                    <div class="tip">裁除透明边距 → 统一尺寸 → 居中</div>
+                </div>
+                <div id="normalizeOptions">
+                    <div class="form-group">
+                        <label>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+                            输出尺寸 (px)
+                        </label>
+                        <div style="display:flex;gap:6px;align-items:center">
+                            <select id="normSizeMode" style="flex:1">
+                                <option value="auto">自动（最大图标尺寸）</option>
+                                <option value="fixed">固定尺寸</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group" id="normFixedSizeGroup" style="display:none">
+                        <label>固定宽高 (px)</label>
+                        <input type="number" id="normFixedSize" value="256" min="16" max="2048">
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M12 3v18"/></svg>
+                            内边距 (px，居中后再加)
+                        </label>
+                        <input type="number" id="normPadding" value="8" min="0" max="128">
+                        <div class="tip">在图标四周添加透明边距</div>
+                    </div>
+                </div>
+                <div class="stats" id="statsInfo">识别到 0 个 Icon</div>
+                <div class="export-actions">
+                    <button class="btn btn-primary" id="btnExportAll">打包导出全部 (ZIP)</button>
+                    <button class="btn btn-secondary" id="btnExportSelected">导出选中</button>
+                </div>
+            </div>
+
+            <div class="panel flex-grow" id="layersPanel">
+                <h3>图标列表 (<span id="boxCount">0</span>)</h3>
+                <div class="layer-list" id="layerList"></div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="workspace">
+            <div class="toolbar">
+                <div class="tool-group">
+                    <button class="icon-btn active" id="toolSelect" title="选择 (V)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3L10.07 19.97L12.58 12.58L19.97 10.07L3 3Z"/></svg>
+                    </button>
+                    <button class="icon-btn" id="toolDraw" title="绘制新框 (R)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>
+                    </button>
+                </div>
+                <div class="tool-group">
+                    <button class="icon-btn" id="btnZoomOut" title="缩小">-</button>
+                    <span class="zoom-level" id="zoomLevel">100%</span>
+                    <button class="icon-btn" id="btnZoomIn" title="放大">+</button>
+                    <button class="icon-btn" id="btnZoomFit" title="适应屏幕">Fit</button>
+                </div>
+                <div class="canvas-hint">滚轮缩放 · 拖拽空白处平移画布</div>
+                <div class="tool-group">
+                    <button class="icon-btn danger" id="btnDelete" title="删除选中 (Del)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="canvas-container" id="canvasContainer">
+                <div class="canvas-wrapper" id="canvasWrapper">
+                    <canvas id="imageCanvas"></canvas>
+                    <canvas id="overlayCanvas"></canvas>
+                </div>
+                <div class="instruction-overlay" id="instructionOverlay">
+                    <h2>未上传图片</h2>
+                    <p>点击左侧「上传图片」按钮开始，或将图片拖拽至此</p>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
