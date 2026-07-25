@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lottie Resize Tool - Lottie动画尺寸调整工具</title>
+    <meta name="description" content="在线等比例调整Lottie JSON动画文件尺寸，支持预览、去水印和下载">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-area">
+                    <div class="logo-icon">
+                        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                            <rect width="32" height="32" rx="8" fill="url(#logoGrad)"/>
+                            <path d="M8 16L12 10L16 18L20 12L24 16" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M8 20L12 16L16 22L20 14L24 20" stroke="rgba(255,255,255,0.5)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <defs>
+                                <linearGradient id="logoGrad" x1="0" y1="0" x2="32" y2="32">
+                                    <stop stop-color="#6366F1"/>
+                                    <stop offset="1" stop-color="#8B5CF6"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                    <div class="logo-text">
+                        <h1>Lottie Resize</h1>
+                        <span class="logo-subtitle">动画尺寸调整 & 去水印工具</span>
+                    </div>
+                </div>
+                <!-- Server Status -->
+                <div class="server-status" id="serverStatus">
+                    <span class="status-dot offline"></span>
+                    <span class="status-text">服务器未连接</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section id="uploadSection" class="upload-section">
+                <div class="upload-zone" id="uploadZone">
+                    <div class="upload-icon">
+                        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                            <circle cx="32" cy="32" r="30" stroke="url(#uploadGrad)" stroke-width="2" stroke-dasharray="6 4"/>
+                            <path d="M32 20V44M32 20L24 28M32 20L40 28" stroke="url(#uploadGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <defs>
+                                <linearGradient id="uploadGrad" x1="0" y1="0" x2="64" y2="64">
+                                    <stop stop-color="#6366F1"/>
+                                    <stop offset="1" stop-color="#A78BFA"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                    <h2 class="upload-title">拖拽 Lottie JSON 文件到此处</h2>
+                    <p class="upload-subtitle">或点击选择文件上传</p>
+                    <button class="upload-button" id="uploadButton">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                            <path d="M3 14V15C3 16.1046 3.89543 17 5 17H15C16.1046 17 17 16.1046 17 15V14M13 7L10 4M10 4L7 7M10 4V13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        选择 JSON 文件
+                    </button>
+                    <input type="file" id="fileInput" accept=".json" hidden>
+                </div>
+            </section>
+
+            <!-- Editor Section (hidden initially) -->
+            <section id="editorSection" class="editor-section hidden">
+                <!-- File Info Bar -->
+                <div class="file-info-bar">
+                    <div class="file-info-left">
+                        <div class="file-icon">
+                            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                <path d="M4 3C4 1.89543 4.89543 1 6 1H11L16 6V17C16 18.1046 15.1046 19 14 19H6C4.89543 19 4 18.1046 4 17V3Z" stroke="currentColor" stroke-width="1.5"/>
+                                <path d="M11 1V6H16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                        <span class="file-name" id="fileName">—</span>
+                        <span class="file-badge" id="fileBadge">—</span>
+                    </div>
+                    <button class="change-file-btn" id="changeFileBtn">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <path d="M2 11V12.5C2 13.3284 2.67157 14 3.5 14H12.5C13.3284 14 14 13.3284 14 12.5V11M10.5 5.5L8 3M8 3L5.5 5.5M8 3V10.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        更换文件
+                    </button>
+                </div>
+
+                <div class="editor-grid">
+                    <!-- Preview Panel -->
+                    <div class="preview-panel">
+                        <div class="panel-header">
+                            <h3>动画预览</h3>
+                            <div class="preview-controls">
+                                <button class="preview-control-btn" id="playPauseBtn" title="播放/暂停">
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" id="playIcon">
+                                        <path d="M4 2.5V13.5L13 8L4 2.5Z" fill="currentColor"/>
+                                    </svg>
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" id="pauseIcon" class="hidden">
+                                        <rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor"/>
+                                        <rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor"/>
+                                    </svg>
+                                </button>
+                                <button class="preview-control-btn" id="restartBtn" title="重新播放">
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                        <path d="M2.5 8C2.5 4.96243 4.96243 2.5 8 2.5C11.0376 2.5 13.5 4.96243 13.5 8C13.5 11.0376 11.0376 13.5 8 13.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                                        <path d="M5 2L2.5 4.5L5 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="preview-area">
+                            <div class="preview-container" id="previewContainer">
+                                <div id="lottiePlayer"></div>
+                            </div>
+                            <div class="preview-dimensions">
+                                <span id="previewDimLabel">原始尺寸</span>
+                            </div>
+                        </div>
+
+                        <!-- Resized Preview -->
+                        <div class="panel-header" style="margin-top: 16px;">
+                            <h3>调整后预览</h3>
+                        </div>
+                        <div class="preview-area resized-preview-area">
+                            <div class="preview-container resized-container" id="resizedPreviewContainer">
+                                <div id="resizedLottiePlayer"></div>
+                            </div>
+                            <div class="preview-dimensions">
+                                <span id="resizedDimLabel">目标尺寸</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Controls Panel -->
+                    <div class="controls-panel">
+                        <!-- Tab Navigation -->
+                        <div class="controls-tabs">
+                            <button class="controls-tab active" data-panel="resize" id="tabResize">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                    <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.3"/>
+                                    <path d="M6 10L10 6M10 6H7M10 6V9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                尺寸调整
+                            </button>
+                            <button class="controls-tab" data-panel="watermark" id="tabWatermark">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                    <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/>
+                                    <path d="M4 12L12 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                                </svg>
+                                去水印
+                                <span class="watermark-badge hidden" id="watermarkBadge">0</span>
+                            </button>
+                        </div>
+
+                        <!-- Resize Panel -->
+                        <div class="controls-tab-panel" id="panelResize">
+                            <div class="panel-header">
+                                <h3>尺寸设置</h3>
+                            </div>
+
+                            <!-- Original Size Display -->
+                            <div class="control-group">
+                                <label class="control-label">原始尺寸</label>
+                                <div class="size-display">
+                                    <div class="size-value">
+                                        <span class="size-number" id="originalWidth">—</span>
+                                        <span class="size-unit">px</span>
+                                    </div>
+                                    <span class="size-separator">×</span>
+                                    <div class="size-value">
+                                        <span class="size-number" id="originalHeight">—</span>
+                                        <span class="size-unit">px</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Resize Mode -->
+                            <div class="control-group">
+                                <label class="control-label">调整方式</label>
+                                <div class="resize-mode-tabs">
+                                    <button class="mode-tab active" data-mode="dimensions" id="modeDimensions">
+                                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                            <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.3"/>
+                                            <path d="M5 8H11M8 5V11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                                        </svg>
+                                        指定尺寸
+                                    </button>
+                                    <button class="mode-tab" data-mode="scale" id="modeScale">
+                                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                            <path d="M2 14L6 10M14 2L10 6M14 2H10M14 2V6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                        缩放比例
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Dimension Inputs -->
+                            <div class="control-group" id="dimensionInputs">
+                                <label class="control-label">目标尺寸 <span class="label-hint">（等比例自动计算）</span></label>
+                                <div class="dimension-inputs">
+                                    <div class="input-group">
+                                        <label class="input-label">宽度</label>
+                                        <div class="input-wrapper">
+                                            <input type="number" id="targetWidth" class="dimension-input" placeholder="宽度" min="1">
+                                            <span class="input-suffix">px</span>
+                                        </div>
+                                    </div>
+                                    <div class="link-icon" id="linkIcon" title="等比例锁定">
+                                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                            <path d="M7 8V6C7 4.34315 8.34315 3 10 3C11.6569 3 13 4.34315 13 6V8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                                            <rect x="5" y="8" width="10" height="9" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                                            <circle cx="10" cy="12.5" r="1.5" fill="currentColor"/>
+                                        </svg>
+                                    </div>
+                                    <div class="input-group">
+                                        <label class="input-label">高度</label>
+                                        <div class="input-wrapper">
+                                            <input type="number" id="targetHeight" class="dimension-input" placeholder="高度" min="1">
+                                            <span class="input-suffix">px</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Scale Input -->
+                            <div class="control-group hidden" id="scaleInputs">
+                                <label class="control-label">缩放比例</label>
+                                <div class="scale-input-area">
+                                    <div class="input-wrapper scale-wrapper">
+                                        <input type="number" id="scaleValue" class="dimension-input" placeholder="比例" min="1" max="1000" value="100" step="1">
+                                        <span class="input-suffix">%</span>
+                                    </div>
+                                    <div class="scale-presets">
+                                        <button class="preset-btn" data-scale="25">25%</button>
+                                        <button class="preset-btn" data-scale="50">50%</button>
+                                        <button class="preset-btn" data-scale="75">75%</button>
+                                        <button class="preset-btn active" data-scale="100">100%</button>
+                                        <button class="preset-btn" data-scale="150">150%</button>
+                                        <button class="preset-btn" data-scale="200">200%</button>
+                                    </div>
+                                </div>
+                                <div class="scale-result" id="scaleResult">
+                                    <span>调整后尺寸：</span>
+                                    <strong id="scaleResultSize">—</strong>
+                                </div>
+                            </div>
+
+                            <!-- Size Presets -->
+                            <div class="control-group">
+                                <label class="control-label">常用预设</label>
+                                <div class="preset-grid">
+                                    <button class="size-preset" data-w="64" data-h="64">64×64</button>
+                                    <button class="size-preset" data-w="128" data-h="128">128×128</button>
+                                    <button class="size-preset" data-w="200" data-h="200">200×200</button>
+                                    <button class="size-preset" data-w="256" data-h="256">256×256</button>
+                                    <button class="size-preset" data-w="300" data-h="300">300×300</button>
+                                    <button class="size-preset" data-w="512" data-h="512">512×512</button>
+                                    <button class="size-preset" data-w="1024" data-h="1024">1024×1024</button>
+                                    <button class="size-preset" data-w="1920" data-h="1080">1920×1080</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Watermark Panel -->
+                        <div class="controls-tab-panel hidden" id="panelWatermark">
+                            <div class="panel-header">
+                                <h3>水印检测与移除</h3>
+                            </div>
+
+                            <div class="watermark-scan-area">
+                                <button class="action-btn secondary" id="scanWatermarkBtn">
+                                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                                        <circle cx="7.5" cy="7.5" r="5.5" stroke="currentColor" stroke-width="1.5"/>
+                                        <path d="M12 12L16 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                                    </svg>
+                                    扫描水印图层
+                                </button>
+                                <p class="watermark-hint">自动检测常见的水印图层，包括 LottieFiles、IconScout 等平台的水印</p>
+                            </div>
+
+                            <!-- Scan Results -->
+                            <div class="watermark-results hidden" id="watermarkResults">
+                                <div class="watermark-results-header">
+                                    <span class="results-count" id="resultsCount">检测到 0 个可疑水印图层</span>
+                                    <button class="select-all-btn" id="selectAllBtn">全选</button>
+                                </div>
+                                <div class="watermark-list" id="watermarkList">
+                                    <!-- Watermark items will be inserted here -->
+                                </div>
+                                <button class="action-btn danger" id="removeWatermarkBtn">
+                                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                                        <path d="M3 5H15M6 5V3.5C6 2.67157 6.67157 2 7.5 2H10.5C11.3284 2 12 2.67157 12 3.5V5M7.5 8V13.5M10.5 8V13.5M5 5L5.5 14.5C5.5 15.3284 6.17157 16 7 16H11C11.8284 16 12.5 15.3284 12.5 14.5L13 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    移除选中的水印
+                                </button>
+                            </div>
+
+                            <!-- No Watermark -->
+                            <div class="no-watermark hidden" id="noWatermark">
+                                <div class="no-watermark-icon">
+                                    <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+                                        <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="2"/>
+                                        <path d="M16 24L22 30L32 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </div>
+                                <p>未检测到水印图层，文件很干净！</p>
+                            </div>
+                        </div>
+
+                        <!-- Actions (always visible) -->
+                        <div class="action-group">
+                            <button class="action-btn primary" id="downloadBtn">
+                                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                    <path d="M3 14V15C3 16.1046 3.89543 17 5 17H15C16.1046 17 17 16.1046 17 15V14M10 3V13M10 13L6 9M10 13L14 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                保存到 output 文件夹
+                            </button>
+                        </div>
+
+                        <!-- Output Info -->
+                        <div class="output-info" id="outputInfo">
+                            <div class="output-info-icon">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                    <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/>
+                                    <path d="M8 5V8.5M8 10.5V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                            <span>文件将直接保存到 <code>output</code> 文件夹 · 需通过 <code>node server.js</code> 启动服务</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Toast Notification -->
+        <div class="toast hidden" id="toast">
+            <div class="toast-content">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" class="toast-icon success" id="toastIconSuccess">
+                    <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M6.5 10L9 12.5L13.5 7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" class="toast-icon error hidden" id="toastIconError">
+                    <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M7 7L13 13M13 7L7 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                <span class="toast-message" id="toastMessage">操作成功</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
